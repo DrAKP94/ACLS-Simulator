@@ -200,6 +200,25 @@ input[type=range]{height:30px}
 .scgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .sc{min-height:56px}
 .foot{text-align:center;font:400 12px var(--mono);color:var(--muted);padding:6px 0 2px}
+.view{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line)}
+.tab{font:600 16px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 18px;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tl li{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;padding:8px 10px;border-left:4px solid var(--line);background:var(--soft);border-radius:0 6px 6px 0}
+.tl li.ok{border-color:var(--ok)} .tl li.no{border-color:var(--danger);background:var(--danger-soft)}
+.tl time{font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.tl b{display:block;font-weight:600}
+.tl p{margin-top:4px;font-size:13px}
+.tl .pill{margin-right:6px}
+.tl li.evt{border-color:var(--accent);background:var(--accent-soft)}
+.phase .hint{margin:0 0 10px}
+.phase details>summary{cursor:pointer;font:600 15px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px;min-height:32px}
+.phase details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.algo ol{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:6px}
+.algo li{counter-increment:s;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:start;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px}
+.algo li::before{content:counter(s);font:600 18px/1.1 var(--display);color:var(--accent)}
 @media (max-width:640px){
   .top h1{font-size:24px}
   .nums{display:flex}
@@ -222,6 +241,9 @@ input[type=range]{height:30px}
     </div>
   </header>
 
+  <nav class="tabs" id="tabs" role="tablist" hidden><button type="button" class="tab" id="tabSim" role="tab" aria-selected="true">Simulation</button><button type="button" class="tab" id="tabDeb" role="tab" aria-selected="false">Debrief</button></nav>
+
+  <div id="viewSim" class="view">
   <div class="monitor" id="monitor">
     <div class="mhead"><span>BED 1 · 68 M · 74 kg</span><span id="rhLabel" class="rhl"></span><span id="alarm" class="alarm"></span></div>
     <div class="mbody">
@@ -248,13 +270,13 @@ input[type=range]{height:30px}
 
   <section class="card" id="info" aria-live="polite"></section>
 
-  <div class="msg sys" id="msg" role="status" aria-live="polite"><small>Examiner feedback</small><span id="msgText">Feedback on each intervention appears here. Choose a scenario below.</span></div>
-
   <section class="card panel" id="exam"><h3>Scenario</h3><div class="scgrid" id="scGrid"></div></section>
 
   <details class="card instr"><summary>Fine-tune vitals</summary><div class="in" id="tune"></div></details>
 
   <section class="card panel" id="quiz"><h3>Name that rhythm</h3></section>
+  </div>
+  <div id="viewDeb" class="view" hidden></div>
 
   <footer class="foot">Made by Dr Adarsh KP</footer>
 </div>
@@ -278,11 +300,11 @@ const SC={
  svt:{name:'Supraventricular tachycardia',short:'Narrow, regular, 185',tag:'warn',kind:'svt',mech:true,hr:185,sys:96,dia:62,spo2:96,rr:20,etco2:34,
   info:[['ECG','Regular narrow-complex tachycardia at 150–250/min. P waves absent or buried, abrupt onset.'],['Perfusion','Usually a pulse. Low BP, chest pain or altered mentation means unstable.'],['Action','Stable: vagal manoeuvre, then adenosine 6 mg rapid IV push with 20 mL flush, then 12 mg if needed. Unstable: synchronised cardioversion 50–100 J, sedate if awake.'],['Examiner tip','Use a large proximal vein for adenosine and warn about the brief asystole and chest tightness. Avoid in pre-excited AF.']]},
  af:{name:'Atrial fibrillation',short:'Irregularly irregular',tag:'warn',kind:'af',mech:true,hr:130,sys:108,dia:70,spo2:95,rr:20,etco2:35,
-  info:[['ECG','Irregularly irregular narrow QRS, no P waves, fibrillatory baseline.'],['Perfusion','Pulse irregular with varying volume (pulse deficit).'],['Action','Stable: rate control (diltiazem 15–20 mg IV or a beta-blocker) and anticoagulation decision. Unstable: synchronised cardioversion 120–200 J biphasic.'],['Examiner tip','Onset over 48 h or unknown: risk of thrombus, so anticoagulate or exclude clot first unless the patient is unstable.']]},
+  info:[['ECG','Irregularly irregular narrow QRS, no P waves, fibrillatory baseline.'],['Perfusion','Pulse irregular with varying volume (pulse deficit).'],['Action','Stable: rate control (diltiazem 15–20 mg IV or a beta-blocker) and anticoagulation decision. Unstable: synchronised cardioversion, first shock 200 J or more biphasic (AHA 2025).'],['Examiner tip','Onset over 48 h or unknown: risk of thrombus, so anticoagulate or exclude clot first unless the patient is unstable.']]},
  vt:{name:'Ventricular tachycardia with pulse',short:'Wide, regular, 170',tag:'bad',kind:'vt',mech:true,hr:170,sys:82,dia:50,spo2:93,rr:22,etco2:30,
   info:[['ECG','Regular wide-complex tachycardia at about 170/min, monomorphic.'],['Perfusion','Pulse present but BP low. Unstable if hypotensive, ischaemic pain, heart failure or reduced consciousness.'],['Action','Unstable: synchronised cardioversion 100 J. Stable: amiodarone 150 mg IV over 10 min, 12-lead ECG and expert help.'],['Examiner tip','Treat a regular wide-complex tachycardia as VT until proven otherwise. Check the pulse every time: it can deteriorate to pulseless VT.']]},
  pvt:{name:'Pulseless VT',short:'Wide, regular, no pulse',tag:'bad',kind:'vt',mech:false,hr:180,sys:0,dia:0,spo2:0,rr:0,etco2:0,
-  info:[['ECG','The same wide regular tachycardia as VT. The ECG cannot tell them apart.'],['Perfusion','No pulse, arterial line flat, patient unresponsive.'],['Action','Shockable. Start CPR, defibrillate 120–200 J biphasic (not synchronised), epinephrine 1 mg after the 2nd shock, amiodarone 300 mg after the 3rd.'],['Examiner tip','The pulse decides the algorithm. Never cardiovert (sync) a pulseless patient.']]},
+  info:[['ECG','The same wide regular tachycardia as VT. The ECG cannot tell them apart.'],['Perfusion','No pulse, arterial line flat, patient unresponsive.'],['Action','Shockable. Start CPR, defibrillate 120–200 J biphasic (not synchronised), epinephrine 1 mg once the initial shocks have failed, amiodarone 300 mg then 150 mg for persisting VF/pVT.'],['Examiner tip','The pulse decides the algorithm. Never cardiovert (sync) a pulseless patient.']]},
  vf:{name:'Ventricular fibrillation',short:'Chaotic, no QRS',tag:'bad',kind:'vf',mech:false,hr:0,sys:0,dia:0,spo2:0,rr:0,etco2:0,
   info:[['ECG','Chaotic irregular baseline, no identifiable P, QRS or T waves. Coarse or fine.'],['Perfusion','No pulse, no output, unresponsive.'],['Action','CPR immediately, defibrillate as soon as pads are on, 2 minutes of CPR between shocks. Epinephrine 1 mg every 3–5 min, amiodarone 300 mg then 150 mg.'],['Examiner tip','Check leads and gain before calling fine VF asystole. Early defibrillation is the best predictor of survival.']]},
  asys:{name:'Asystole',short:'Flat line',tag:'bad',kind:'asys',mech:false,hr:0,sys:0,dia:0,spo2:0,rr:0,etco2:0,
@@ -295,7 +317,7 @@ const ORDER=['nsr','brady','svt','af','vt','pvt','vf','asys','desat'];
 
 /* ---------- state ---------- */
 const S={sc:'nsr',kind:'sinus',mech:true,cur:{hr:75,sys:120,dia:78,spo2:98,rr:14,etco2:38},tgt:{hr:75,sys:120,dia:78,spo2:98,rr:14,etco2:38},tau:{},
-  ev:{v:[],p:[],m:[],br:[]},nV:0,nP:0,nBr:0,nComp:0,hold:0,cpr:false,syncUntil:0,sound:false,hide:true,vfAmp:.95,lastRR:1,quiz:null,score:0,asked:0,prog:false,hypT:0,shockLabel:'',intub:false,respond:true};
+  ev:{v:[],p:[],m:[],br:[]},nV:0,nP:0,nBr:0,nComp:0,hold:0,cpr:false,syncUntil:0,sound:false,hide:true,vfAmp:.95,lastRR:1,quiz:null,score:0,asked:0,prog:false,hypT:0,shockLabel:'',intub:false,respond:true,epiN:0,epiT:0,epiUntil:0,nShock:0,phases:[],fresh:true,nextCause:null,t0:0,curAct:null,actTimer:0,ended:false,endT:0};
 function resched(){const t=wall();S.ev.v=S.ev.v.filter(e=>e.t<=t);S.ev.p=S.ev.p.filter(e=>e.t<=t);S.nV=t+.25;S.nP=t+.1}
 function hold(sec){const t=wall();S.ev.v=S.ev.v.filter(e=>e.t<=t);S.ev.p=S.ev.p.filter(e=>e.t<=t);S.hold=t+sec}
 
@@ -340,7 +362,7 @@ function schedule(t){
   }else S.nV=t+.3;
   if(S.cpr&&!S.mech){
     if(S.nComp<t)S.nComp=t+.05;
-    while(S.nComp<t+1){if(S.nComp>S.hold)E.m.push({t:S.nComp,comp:true,sys:64,dia:9});S.nComp+=60/110}
+    while(S.nComp<t+1){if(S.nComp>S.hold)E.m.push({t:S.nComp,comp:true,sys:S.epiUntil>t?72:64,dia:S.epiUntil>t?14:9});S.nComp+=60/110}
   }else S.nComp=t+.1;
   const br=breathRate();
   if(br>0){while(S.nBr<t+1.5){E.br.push({t:S.nBr,amp:Math.max(S.cur.etco2,1),Te:60/br*.55*(br<12?.8:1)});S.nBr+=60/br}}else S.nBr=t+.5;
@@ -442,7 +464,7 @@ const TAUD={hr:4,sys:4,dia:4,spo2:3,rr:5,etco2:6};
 function physio(dtw){
   const pulseless=!S.mech;
   const tgt=Object.assign({},S.tgt);
-  if(pulseless){tgt.sys=S.cpr?66:0;tgt.dia=S.cpr?9:0;tgt.spo2=0;tgt.etco2=S.cpr?16:0}
+  if(pulseless){const ep=wall()<S.epiUntil;tgt.sys=S.cpr?(ep?74:66):0;tgt.dia=S.cpr?(ep?15:9):0;tgt.spo2=0;tgt.etco2=S.cpr?(ep?21:16):0}
   for(const k in tgt){
     let tau=(S.tau&&S.tau[k])||TAUD[k];if(pulseless&&(k==='sys'||k==='dia'))tau=1.2;if(pulseless&&k==='etco2')tau=4;
     S.cur[k]=lerp(S.cur[k],tgt[k],1-Math.exp(-dtw/tau));
@@ -451,16 +473,12 @@ function physio(dtw){
     S.hypT+=dtw;
     if(S.hypT>8)S.tgt.hr=Math.max(28,S.tgt.hr-dtw*6);
     if(S.hypT>8&&S.cur.hr<45&&S.tgt.hr<=28)S.tgt.sys=40,S.tgt.dia=20;
-    if(S.hypT>26){setSc('asys');note('Untreated hypoxia has progressed to bradycardia, then asystole.','err')}
+    if(S.hypT>26){S.curAct=null;curPh().rows.push({t:wall()-S.t0,label:'Event',key:null,evt:true,fb:[{text:'Untreated hypoxia progressed to bradycardia, then asystole.',cls:'err'}]});setSc('asys')}
   }else S.hypT=0;
 }
 
 /* ---------- messages and scenario switching ---------- */
-function note(text,cls){
-  const m=$('#msg');m.className='msg '+(cls||'sys');
-  m.querySelector('small').textContent=cls==='err'?'Flag':cls==='resp'?'Response':'Scenario';
-  $('#msgText').textContent=text;
-}
+function note(text,cls){if(S.curAct)S.curAct.fb.push({text:text,cls:cls||'sys'})}
 function flash(){const f=$('#flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),90)}
 const quizHid=()=>!!(S.quiz&&!S.quiz.done);
 const hidden=()=>S.hide||quizHid();
@@ -472,12 +490,13 @@ function setIntub(v){
 }
 function setSc(id,quiet){
   const d=SC[id];
-  S.sc=id;S.kind=d.kind;S.mech=d.mech;S.cpr=false;S.syncUntil=0;S.vfAmp=.95;S.shockLabel='';S.hypT=0;
+  openPhase(id,S.nextCause||'response');S.nextCause=null;
+  S.sc=id;S.kind=d.kind;S.mech=d.mech;S.cpr=false;S.syncUntil=0;S.vfAmp=.95;S.shockLabel='';S.hypT=0;S.epiN=0;S.epiT=0;S.epiUntil=0;S.nShock=0;
   S.tau=Object.assign({},d.tau||{});
   S.tgt={hr:d.hr,sys:d.sys,dia:d.dia,spo2:d.spo2,rr:d.rr,etco2:d.etco2};
   if(d.start)Object.assign(S.cur,d.start);else if(d.hr)S.cur.hr=d.hr;
   S.hold=0;resched();syncSliders();renderInfo();renderGrid();updateUI();
-  if(!quiet)note(quizHid()?'Identify the rhythm, then check the numbers and the pulse.':d.name+'. '+d.info[2][1].split('. ')[0]+'.');
+  if(!quiet){const ca=S.curAct;S.curAct=null;note(quizHid()?'Identify the rhythm, then check the numbers and the pulse.':d.name+'. '+d.info[2][1].split('. ')[0]+'.');S.curAct=ca}
 }
 function renderGrid(){
   const g2=$('#scGrid');g2.innerHTML='';
@@ -485,7 +504,7 @@ function renderGrid(){
     const d=SC[id],b=el('button','sc t-'+d.tag,'<b></b><span></span>');b.type='button';
     b.firstChild.textContent=d.name.replace(' with pulse','');b.lastChild.textContent=d.short;
     b.setAttribute('aria-pressed',String(!quizHid()&&S.sc===id));
-    b.addEventListener('click',()=>{S.quiz=null;S.prog=$('#prog')?$('#prog').checked:false;setIntub(false);setSc(id);renderQuiz()});
+    b.addEventListener('click',()=>{S.quiz=null;S.prog=$('#prog')?$('#prog').checked:false;pickScenario('examiner');setSc(id);renderQuiz()});
     g2.appendChild(b);
   });
 }
@@ -558,9 +577,9 @@ A.cardio=()=>{
   const E=J();S.syncUntil=wall()+1.5;note('Synchronise ON: markers sit on each R wave. Charging '+E+' J… everybody clear.');
   setTimeout(()=>{
     flash();hold(1.1);S.shockLabel='SYNC · '+E+' J';
-    const need={svt:50,vt:100,af:120}[S.sc];
+    const need={svt:50,vt:100,af:200}[S.sc];
     if(E>=need)setTimeout(()=>{setSc('nsr',true);note('Converted to sinus rhythm after '+E+' J synchronised.','resp')},1100);
-    else setTimeout(()=>note('No conversion at '+E+' J. Increase the energy ('+({svt:'50–100 J',vt:'100 J',af:'120–200 J'}[S.sc])+') and repeat.','err'),1100);
+    else setTimeout(()=>note('No conversion at '+E+' J. Increase the energy ('+({svt:'50–100 J',vt:'100 J',af:'200 J'}[S.sc])+') and repeat.','err'),1100);
   },800);
 };
 A.defib=()=>{
@@ -574,6 +593,7 @@ A.defib=()=>{
   }
   flash();hold(1.3);S.shockLabel='SHOCK · '+E+' J';S.cpr=S.cpr;
   if(E<120){note('Energy under 120 J is below the biphasic range: rhythm persists.','err');return}
+  S.nShock++;
   if($('#succeed').checked){
     setTimeout(()=>{setSc('nsr',true);note('Organised rhythm with a pulse: ROSC. BP and SpO₂ recover over the next seconds. Now post-arrest care.','resp')},1400);
   }else{S.vfAmp=Math.max(.4,S.vfAmp*.8);setTimeout(()=>note('Rhythm persists after the shock. Resume CPR at once, shock again after 2 minutes.','resp'),1400)}
@@ -582,19 +602,186 @@ A.cpr=()=>{
   if(perf()){note('A pulse is present: chest compressions are not indicated.','err');return}
   S.cpr=!S.cpr;note(S.cpr?'CPR started: compression waveform about 66/9 mmHg, EtCO₂ rising towards 16.':'CPR paused. Perfusion and EtCO₂ fall within seconds.',S.cpr?'resp':'err');updateUI();
 };
-A.restart=()=>{setIntub(false);setSc(S.sc)};
+A.epi=()=>{
+  if(off('Epinephrine 1 mg given'))return;
+  const t=wall();
+  if(!perf()){
+    const gap=Math.round(t-S.epiT),tooSoon=S.epiN>0&&gap<180,shockable=S.sc==='vf'||S.sc==='pvt',early=shockable&&S.nShock<1;
+    S.epiN++;S.epiT=t;S.epiUntil=t+240;
+    if(S.sc==='vf')S.vfAmp=Math.min(.95,S.vfAmp+.2);
+    let m='Epinephrine 1 mg IV (dose '+S.epiN+'). ';
+    if(early)m+='Early: in VF/pVT defibrillate first; epinephrine follows once the initial shocks have failed (AHA 2025; the 2020 algorithm gave it after the 2nd shock). ';
+    if(tooSoon)m+='Too soon: repeat every 3–5 min (last dose '+gap+' s ago). ';
+    m+=S.cpr?'No immediate change in rhythm; diastolic pressure and EtCO₂ improve a little while compressions continue.':'Start CPR: the drug only circulates with compressions.';
+    m+=shockable?' Repeat every 3–5 min; amiodarone 300 mg after the 3rd shock.':' Non-shockable: give as early as possible, then every 3–5 min.';
+    note(m,(early||tooSoon||!S.cpr)?'err':'resp');return;
+  }
+  const prev={hr:S.tgt.hr,sys:S.tgt.sys,dia:S.tgt.dia},sc=S.sc;
+  S.tau={hr:3,sys:3,dia:3};
+  S.tgt.hr=Math.min(200,S.tgt.hr+(sc==='brady'?70:45));S.tgt.sys=Math.min(220,S.tgt.sys+60);S.tgt.dia=Math.min(130,S.tgt.dia+30);syncSliders();
+  setTimeout(()=>{if(S.sc===sc){S.tau={hr:12,sys:12,dia:12};Object.assign(S.tgt,prev);syncSliders()}},45000);
+  note('1 mg is the arrest dose. In a perfusing patient the bolus causes a tachycardic, hypertensive surge and can trigger ventricular arrhythmia. For bradycardia or shock use an infusion of 2–10 mcg/min.','err');
+};
+A.epiInf=()=>{
+  if(off('Epinephrine infusion started'))return;
+  if(!perf()){note('Not for cardiac arrest: give 1 mg IV bolus every 3–5 min with CPR.','err');return}
+  if(S.sc==='brady'){
+    S.tau={hr:12,sys:12,dia:12};S.tgt.hr=Math.max(S.tgt.hr,64);S.tgt.sys=Math.max(S.tgt.sys,104);S.tgt.dia=Math.max(S.tgt.dia,62);syncSliders();
+    note('Epinephrine infusion 2–10 mcg/min (second line after atropine): heart rate and BP rise over about 30 s. Titrate to effect and prepare for pacing.','resp');
+  }else if(S.sc==='desat')note('Not the fix: oxygenation and airway come first. Epinephrine only raises oxygen demand.','err');
+  else if(['svt','af','vt'].includes(S.sc)){
+    S.tau={hr:10,sys:10,dia:10};S.tgt.hr=Math.min(220,S.tgt.hr+15);S.tgt.sys=Math.min(200,S.tgt.sys+15);syncSliders();
+    note('Contraindicated: it adds to the tachycardia and raises myocardial oxygen demand.','err');
+  }else note('Not indicated: rate and BP are adequate.','err');
+};
+A.restart=()=>{pickScenario('restart');setSc(S.sc);window.scrollTo(0,0)};
 A.intub=()=>{
   if(S.intub){note('Already intubated. Capnography is on the monitor.','err');return}
   setIntub(true);
   note(perf()?'Endotracheal tube placed. Waveform capnography is now on the monitor: a sustained trace confirms tube position.':'Endotracheal tube placed. Waveform capnography confirms position and tracks compression quality during CPR (aim above 10–20 mmHg). A sudden rise suggests ROSC.','resp');
 };
 
+/* ---------- code log, debrief tab and AHA algorithms ---------- */
+const LOGGED={
+  o2:()=>'Oxygen 15 L/min',adeno:()=>'Adenosine 6 mg rapid IV',atropine:()=>'Atropine 1 mg IV',rate:()=>'Diltiazem 15 mg IV',
+  amio:()=>S.mech?'Amiodarone 150 mg IV':'Amiodarone 300 mg IV',cardio:()=>'Synchronised cardioversion '+J()+' J',defib:()=>'Defibrillation '+J()+' J',
+  cpr:()=>S.cpr?'CPR paused':'CPR started',intub:()=>'Intubation with capnography',epi:()=>'Epinephrine 1 mg IV bolus',epiInf:()=>'Epinephrine infusion 2–10 mcg/min'
+};
+Object.keys(LOGGED).forEach(k=>{
+  const f=A[k];
+  A[k]=function(){
+    const row={t:wall()-S.t0,label:LOGGED[k](),key:k,fb:[]};
+    curPh().rows.push(row);S.fresh=false;S.curAct=row;clearTimeout(S.actTimer);
+    S.actTimer=setTimeout(()=>{if(S.curAct===row)S.curAct=null},4500);
+    return f.apply(this,arguments);
+  };
+});
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=x=>{x=Math.max(0,Math.round(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const curPh=()=>S.phases[S.phases.length-1];
+function openPhase(id,cause){
+  const t=wall()-S.t0,p=curPh();
+  if(p){p.t1=t;if(!p.rows.length&&t-p.t0<5)S.phases.pop()}
+  S.phases.push({id,t0:t,t1:null,cause,resp:S.respond,air:S.intub,rows:[]});
+}
+function logEvt(label){const p=curPh();if(p)p.rows.push({t:wall()-S.t0,label,key:null,evt:true,fb:[]})}
+function startCode(){S.phases=[];S.t0=wall();S.curAct=null;S.ended=false;S.fresh=true;S.nextCause=null;$('#tabs').hidden=true;showView('sim')}
+/* A code runs until the examiner ends it. Scenario switches inside it are phases of the same code. */
+function pickScenario(cause){
+  if(S.ended){startCode();setIntub(false);S.fresh=false;S.nextCause='start'}
+  else if(S.fresh){S.phases=[];S.t0=wall();S.fresh=false;S.nextCause='start'}
+  else S.nextCause=cause||'examiner';
+}
+function showView(v){
+  const was=$('#viewSim').hidden;
+  $('#viewSim').hidden=v!=='sim';$('#viewDeb').hidden=v!=='deb';
+  $('#tabSim').setAttribute('aria-selected',String(v==='sim'));$('#tabDeb').setAttribute('aria-selected',String(v==='deb'));
+  if(v==='sim'&&was)setupLanes();
+}
+function endCode(){
+  const t=wall()-S.t0,p=curPh();if(p)p.t1=t;
+  S.ended=true;S.endT=t;S.curAct=null;
+  buildDebrief();$('#tabs').hidden=false;showView('deb');window.scrollTo(0,0);
+}
+const ARREST_SHOCK={title:'Cardiac arrest, VF / pulseless VT (shockable)',steps:[
+ ['Start high-quality CPR: at least 5 cm deep, 100–120/min, full recoil, minimal pauses, change compressors every 2 min. Give oxygen and attach the monitor / defibrillator.','cpr'],
+ ['Check the rhythm. VF / pVT: shock at once (biphasic, manufacturer dose, usually 120–200 J, unsynchronised), then resume CPR immediately for 2 min.','defib'],
+ ['IV / IO access during CPR. Epinephrine 1 mg every 3–5 min, started once the initial shocks have failed (AHA 2025; the 2020 algorithm gave it after the 2nd shock).','epi'],
+ ['Advanced airway (ETT or supraglottic) with waveform capnography, then 1 breath every 6 s (10/min) with continuous compressions. EtCO₂ at least 10 and ideally 20 mmHg or more; a sudden rise suggests ROSC.','intub'],
+ ['Persisting VF / pVT (3 or more shocks): amiodarone 300 mg then 150 mg, or lidocaine 1–1.5 mg/kg then 0.5–0.75 mg/kg.','amio'],
+ ['Treat reversible causes throughout: hypovolaemia, hypoxia, acidosis, hypo/hyperkalaemia, hypothermia, tension pneumothorax, tamponade, toxins, pulmonary thrombosis, coronary thrombosis.',null],
+ ['ROSC: post-arrest care. SpO₂ 90–98 %, MAP 65 mmHg or more, 12-lead ECG, temperature control 32–37.5 °C if not following commands, multimodal prognostication at 72 h or later.',null]
+]};
+const ARREST_NON={title:'Cardiac arrest, asystole / PEA (non-shockable)',steps:[
+ ['Start high-quality CPR: at least 5 cm deep, 100–120/min, full recoil, minimal pauses. Give oxygen and attach the monitor.','cpr'],
+ ['Confirm asystole in a second lead and check leads and gain. Non-shockable: do not shock. Resume CPR for 2 min.',null],
+ ['Epinephrine 1 mg IV / IO as soon as feasible, then every 3–5 min.','epi'],
+ ['Advanced airway with waveform capnography, 1 breath every 6 s with continuous compressions. Reassess CPR quality if EtCO₂ is low or falling.','intub'],
+ ['Treat reversible causes (Hs and Ts) throughout.',null],
+ ['Check the rhythm every 2 min. If VF / pVT appears, move to the shockable pathway. If an organised rhythm appears, check for a pulse.',null],
+ ['If there is no ROSC, decide about continuing or stopping once reversible causes are addressed, using local criteria. ROSC: post-arrest care.',null]
+]};
+const ALG={
+ nsr:{title:'Normal sinus rhythm (no algorithm)',steps:[['No ACLS treatment is needed. Describe the rhythm in order: rate, regularity, P waves, PR interval, QRS width.',null],['Keep monitoring and treat the patient, not the monitor.',null]]},
+ brady:{title:'Adult bradycardia with a pulse',steps:[
+  ['Support airway and breathing, give oxygen if hypoxic, attach the monitor, obtain IV access and a 12-lead ECG.',null],
+  ['Decide on cardiopulmonary compromise: hypotension, acutely altered mental state, signs of shock, ischaemic chest pain or acute heart failure. If none, observe and look for the cause.',null],
+  ['Atropine 1 mg IV, repeated every 3–5 min to a maximum of 3 mg.','atropine'],
+  ['If atropine fails: transcutaneous pacing and / or dopamine 5–20 mcg/kg/min or epinephrine 2–10 mcg/min, titrated to response.','epiInf'],
+  ['Expert consultation and transvenous pacing. Look for causes: ischaemia, beta-blocker / calcium-channel blocker / digoxin toxicity, hypoxia, hyperkalaemia.',null]]},
+ svt:{title:'Adult tachycardia with a pulse, narrow regular (SVT)',steps:[
+  ['Assess stability: hypotension, acutely altered mental state, signs of shock, ischaemic chest pain or acute heart failure. Give oxygen if hypoxic, monitor, IV access, 12-lead ECG.',null],
+  ['Unstable: synchronised cardioversion, sedating if the patient is awake. Narrow regular: start at 50–100 J, or the device recommendation.','cardio'],
+  ['Stable: vagal manoeuvres.',null],
+  ['Adenosine 6 mg rapid IV push with flush, then 12 mg if there is no conversion.','adeno'],
+  ['If it persists: beta-blocker or diltiazem, and expert consultation.','rate']]},
+ af:{title:'Adult tachycardia with a pulse, narrow irregular (AF)',steps:[
+  ['Assess stability and look for causes (sepsis, hypoxia, thyrotoxicosis, electrolytes). Oxygen if hypoxic, monitor, IV access, 12-lead ECG.',null],
+  ['Unstable: synchronised cardioversion, sedating if awake. First shock 200 J or more biphasic (AHA 2025; 2020 allowed 120–200 J).','cardio'],
+  ['Stable: rate control with diltiazem 15–20 mg IV or a beta-blocker.','rate'],
+  ['Amiodarone is second line for rate or rhythm control.','amio'],
+  ['Onset over 48 h or unknown: thrombus risk. Decide on anticoagulation and get expert help before elective cardioversion.',null]]},
+ vt:{title:'Adult tachycardia with a pulse, wide regular (VT)',steps:[
+  ['Assess stability and check the pulse repeatedly. Treat a regular wide-complex tachycardia as VT until proven otherwise. Monitor, IV access, 12-lead ECG.',null],
+  ['Unstable: synchronised cardioversion, sedating if awake. Start at the device recommendation (commonly 100 J) and escalate if it fails.','cardio'],
+  ['Stable: expert consultation. Procainamide 20–50 mg/min to a maximum of 17 mg/kg, or amiodarone 150 mg IV over 10 min then 1 mg/min for 6 h.','amio'],
+  ['Adenosine only if the rhythm is regular and monomorphic. Never give diltiazem or verapamil for a wide-complex tachycardia. Sotalol is no longer listed (AHA 2025).',null],
+  ['If the pulse is lost, move to the cardiac arrest algorithm: CPR and defibrillation.',null]]},
+ pvt:ARREST_SHOCK,vf:ARREST_SHOCK,asys:ARREST_NON,
+ desat:{title:'Hypoxia / desaturation (no rhythm algorithm)',steps:[
+  ['Check the patient before the probe: airway, breathing, circulation, and pleth waveform quality.',null],
+  ['High-flow oxygen 15 L/min by non-rebreather, sit the patient up.','o2'],
+  ['Open the airway: suction, jaw thrust, adjuncts. Bag-mask ventilation if breathing is inadequate.',null],
+  ['If oxygenation fails: advanced airway with capnography.','intub'],
+  ['Find and treat the cause. Untreated hypoxia leads to bradycardia, asystole and hypoxic arrest.',null]]}
+};
+function buildDebrief(){
+  const c=$('#viewDeb');
+  const flag=r=>r.fb.some(f=>f.cls==='err'),good=r=>!flag(r)&&r.fb.some(f=>f.cls==='resp');
+  const all=[].concat(...S.phases.map(p=>p.rows.filter(r=>r.key)));
+  const CAUSE={start:'Code started',examiner:'Set by examiner',restart:'Restarted by examiner',response:'Rhythm changed in response to treatment or progression'};
+  const TAG={ok:['ok','Stable'],warn:['mid','Needs attention'],bad:['no','Emergency']};
+  let h='<section class="card"><h2 style="margin-bottom:10px">Debrief</h2>';
+  h+='<div class="sumbar"><div><b>'+fmt(S.endT)+'</b><span>Code duration</span></div><div><b>'+S.phases.length+'</b><span>Scenarios</span></div><div><b>'+all.length+'</b><span>Interventions</span></div><div><b>'+all.filter(good).length+'</b><span>Appropriate</span></div><div><b>'+all.filter(flag).length+'</b><span>Flagged</span></div></div>';
+  h+='<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="dbBack">Back to simulation</button><button type="button" class="btn" id="dbNew">Start new code</button></div></section>';
+  S.phases.forEach((p,i)=>{
+    const d=SC[p.id],end=p.t1==null?S.endT:p.t1,acts=p.rows.filter(r=>r.key),done=new Set(acts.map(r=>r.key));if(p.air)done.add('intub');
+    h+='<section class="card phase"><div class="infohead"><h2>'+(i+1)+'. '+esc(d.name)+'</h2><span class="pill '+TAG[d.tag][0]+'">'+TAG[d.tag][1]+'</span></div>';
+    h+='<p class="hint">'+fmt(p.t0)+' to '+fmt(end)+' ('+fmt(end-p.t0)+') · '+CAUSE[p.cause]+' · automatic response '+(p.resp?'ON':'OFF')+' at start</p>';
+    if(!p.rows.length)h+='<p class="hint">No interventions in this scenario.</p>';
+    else{
+      h+='<ol class="tl">';
+      p.rows.forEach(r=>{
+        h+='<li class="'+(r.evt?'evt':flag(r)?'no':good(r)?'ok':'')+'"><time>'+fmt(r.t)+'</time><div><b>'+esc(r.label)+'</b>';
+        r.fb.forEach(f=>{h+='<p><span class="pill '+(f.cls==='err'?'no':f.cls==='resp'?'ok':'na')+'">'+(f.cls==='err'?'Flag':f.cls==='resp'?'Response':'Note')+'</span>'+esc(f.text)+'</p>'});
+        h+='</div></li>';
+      });
+      h+='</ol>';
+    }
+    if(p.id!=='nsr'){
+      const a=ALG[p.id];
+      h+='<details open><summary>AHA ACLS algorithm: '+esc(a.title)+'</summary><div class="algo"><ol>';
+      a.steps.forEach(st=>{
+        const ks=st[1]?[].concat(st[1]):[],ok=ks.some(k=>done.has(k));
+        h+='<li><span>'+esc(st[0])+'</span>'+(ks.length?'<span class="pill '+(ok?'ok':'no')+'">'+(ok?'Done':'Not done')+'</span>':'<span></span>')+'</li>';
+      });
+      h+='</ol></div></details>';
+      h+='<details><summary>Recognition and management</summary><div class="tw"><table class="tbl kvt"><tbody>'+d.info.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</tbody></table></div></details>';
+    }
+    h+='</section>';
+  });
+  h+='<p class="hint">Algorithms are summarised from the AHA 2025 adult ACLS algorithms (cardiac arrest, tachycardia with a pulse, bradycardia with a pulse). Check doses and energies against the current provider manual. "Done" counts only steps the simulator can perform, within that scenario.</p>';
+  c.innerHTML=h;
+  $('#dbBack').addEventListener('click',()=>{showView('sim');window.scrollTo(0,0)});
+  $('#dbNew').addEventListener('click',()=>{startCode();setIntub(false);S.nextCause='start';setSc('nsr',true);window.scrollTo(0,0)});
+}
+
 function buildActions(){
   const c=$('#act');
   const mk=(l,d,fn,cls)=>{const b=el('button','btn'+(cls?' '+cls:''),l+(d?'<span class="d">'+d+'</span>':''));b.type='button';b.addEventListener('click',fn);return b};
   c.appendChild(el('div','sub','Airway and drugs'));
   const r1=el('div','row');
-  [['Intubate','ETT + capnography',A.intub],['Oxygen','15 L/min NRM',A.o2],['Adenosine','6 mg rapid IV',A.adeno],['Atropine','1 mg IV',A.atropine],['Rate control','diltiazem 15 mg IV',A.rate],['Amiodarone','150 mg IV',A.amio]].forEach(a=>r1.appendChild(mk(a[0],a[1],a[2])));
+  [['Intubate','ETT + capnography',A.intub],['Oxygen','15 L/min NRM',A.o2],['Epinephrine','1 mg IV bolus (arrest)',A.epi],['Epi infusion','2–10 mcg/min (brady / shock)',A.epiInf],['Adenosine','6 mg rapid IV',A.adeno],['Atropine','1 mg IV',A.atropine],['Rate control','diltiazem 15 mg IV',A.rate],['Amiodarone','150 mg IV',A.amio]].forEach(a=>r1.appendChild(mk(a[0],a[1],a[2])));
   c.appendChild(r1);
   c.appendChild(el('div','sub','Shock'));
   const df=el('div','defib');
@@ -614,11 +801,12 @@ function buildExaminer(){
   c.appendChild(el('div','sub','Examiner options'));
   const o=el('div','opts','<label class="sw"><input type="checkbox" id="respond" checked> Patient responds to interventions</label><label class="sw"><input type="checkbox" id="hideName" checked> Hide scenario from examinee</label><label class="sw"><input type="checkbox" id="succeed" checked> Defibrillation succeeds</label><label class="sw"><input type="checkbox" id="prog"> Let untreated desaturation progress to arrest</label>');
   o.querySelector('#hideName').addEventListener('change',e=>setHide(e.target.checked));
-  o.querySelector('#respond').addEventListener('change',e=>{S.respond=e.target.checked;note(S.respond?'Automatic response ON: drugs, oxygen and shocks change the monitor.':'Automatic response OFF: drugs, oxygen and shocks are logged but do not change the monitor. Intubation and CPR still act.')});
+  o.querySelector('#respond').addEventListener('change',e=>{S.respond=e.target.checked;S.curAct=null;logEvt('Automatic response '+(S.respond?'ON':'OFF'));note(S.respond?'Automatic response ON: drugs, oxygen and shocks change the monitor.':'Automatic response OFF: drugs, oxygen and shocks are logged but do not change the monitor. Intubation and CPR still act.')});
   o.querySelector('#prog').addEventListener('change',e=>{S.prog=e.target.checked});
   c.appendChild(o);
-  const rs=el('button','btn','Restart scenario<span class="d">reset vitals, rhythm and airway</span>');rs.type='button';rs.addEventListener('click',A.restart);
-  const r=el('div','row');r.appendChild(rs);c.appendChild(r);
+  const rs=el('button','btn','Restart scenario<span class="d">re-run this scenario from the start</span>');rs.type='button';rs.addEventListener('click',A.restart);
+  const en=el('button','btn dng','End code and open debrief<span class="d">timeline, feedback, AHA algorithm</span>');en.type='button';en.addEventListener('click',endCode);
+  const r=el('div','row');r.append(rs,en);c.appendChild(r);
 }
 
 /* ---------- sliders ---------- */
@@ -655,7 +843,7 @@ function renderQuiz(){
   const start=el('button','btn pri','Random rhythm');start.type='button';
   start.addEventListener('click',()=>{
     const pool=ORDER.filter(i=>i!==(q?q.id:S.sc));const id=pool[Math.floor(Math.random()*pool.length)];
-    S.quiz={id,done:false,tried:false};setIntub(false);setSc(id,true);renderQuiz();note('Identify the rhythm. Look at the QRS width, regularity, P waves and the pulse waveform.');
+    S.quiz={id,done:false,tried:false};setIntub(false);startCode();S.fresh=false;S.nextCause='start';setSc(id,true);renderQuiz();note('Identify the rhythm. Look at the QRS width, regularity, P waves and the pulse waveform.');
   });
   r.appendChild(start);c.appendChild(r);
   if(q&&!q.done){
@@ -718,7 +906,7 @@ function alarmSound(t){
 
 /* ---------- boot ---------- */
 function boot(){
-  buildActions();buildExaminer();buildSliders();setupLanes();renderGrid();renderQuiz();renderInfo();syncSliders();
+  buildActions();buildExaminer();buildSliders();$('#tabSim').addEventListener('click',()=>showView('sim'));$('#tabDeb').addEventListener('click',()=>showView('deb'));startCode();openPhase('nsr','start');setupLanes();renderGrid();renderQuiz();renderInfo();syncSliders();
     $('#btnSound').addEventListener('click',e=>{S.sound=!S.sound;if(S.sound)actx();e.target.textContent=S.sound?'Sound on':'Sound off';e.target.setAttribute('aria-pressed',String(S.sound))});
   let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(setupLanes,150)});
   let last=wall(),lastUI=0;
